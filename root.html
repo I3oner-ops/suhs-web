@@ -405,6 +405,28 @@ button {
     line-height: 1.5;
 }
 
+/* Registry guard (2026-12-02): warning banner shown while the active
+   editing domain is a .root domain. .root domains cannot be published
+   or served, and Worker v6 rejects saves under .root. */
+.root-domain-banner {
+    padding: 9px;
+
+    margin-bottom: 13px;
+
+    background: #3a1111;
+    border: 1px solid #991b1b;
+    border-radius: 7px;
+
+    color: #fca5a5;
+
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.root-domain-banner strong {
+    color: #fecaca;
+}
+
 .nav-button {
     width: 100%;
 
@@ -1731,6 +1753,11 @@ button {
     <div
         class="domain-info"
         id="domainInfo"
+    ></div>
+
+    <div
+        class="root-domain-banner hidden"
+        id="rootDomainBanner"
     ></div>
 
     <div class="sidebar-title">
@@ -4383,6 +4410,9 @@ function applyAccount(
         if (activeDomain) {
 
             loadSitePages()
+                .then(
+                    showPendingStatusAfterLoad
+                )
                 .catch(
                     error =>
                         showStatus(
@@ -4470,7 +4500,7 @@ function selectInitialDomain() {
             .trim()
             .toLowerCase();
 
-    activeDomain =
+    const target =
         wanted
             ? domains.find(
                 domain =>
@@ -4482,11 +4512,11 @@ function selectInitialDomain() {
             )
             : null;
 
-    if (!activeDomain) {
-
-        activeDomain =
-            domains[0];
-    }
+    activeDomain =
+        resolveEditingDomain(
+            target ||
+            domains[0]
+        );
 }
 
 
@@ -4587,6 +4617,8 @@ function populateAccount() {
 
 function renderDomainInfo() {
 
+    updateRootDomainBanner();
+
     if (!activeDomain) {
 
         $("domainInfo")
@@ -4615,6 +4647,535 @@ function renderDomainInfo() {
                 activeDomain.tier || ""
             )}
         `;
+}
+
+
+/* ============================================================================
+   REGISTRY GUARDS — .root DOMAIN + DRAFT BACKUP (2026-12-02)
+   Client-side complement to Worker v6, which rejects Save/Publish for
+   any fqdn whose tld is not "suhs". These guards never change Save /
+   Publish semantics: Save stays draft-only, Publish stays separate.
+   Nothing here touches the worker, D1, or any other feature.
+   ============================================================================ */
+
+function isRootDomain(
+    fqdn
+) {
+
+    return String(
+        fqdn || ""
+    )
+        .toLowerCase()
+        .endsWith(
+            ".root"
+        );
+}
+
+
+function suhsTwinOf(
+    fqdn
+) {
+
+    const name =
+        String(
+            fqdn || ""
+        )
+            .toLowerCase();
+
+    if (
+        !name.endsWith(
+            ".root"
+        )
+    ) {
+
+        return null;
+    }
+
+    return name.slice(
+        0,
+        -".root".length
+    ) + ".suhs";
+}
+
+
+/* A .root domain can never be published or served: GET /site returns
+   400 not_public_site and Worker v6 rejects Save/Publish for it.
+   Editing under .root is only ever allowed after an explicit confirm,
+   and only when no .suhs alternative exists; otherwise the editor
+   refuses the .root target and falls back to the .suhs twin (or the
+   first .suhs domain). The banner stays visible for as long as a
+   .root domain is the active editing target. */
+function confirmRootDomain(
+    fqdn
+) {
+
+    return window.confirm(
+        "You are about to edit the .root domain " +
+        fqdn +
+        ".\n\n" +
+        ".root domains cannot be published or served — the server " +
+        "returns an error when loading them, and saves under .root " +
+        "are rejected. Edit the .suhs domain instead whenever one " +
+        "exists.\n\n" +
+        "Continue editing under " +
+        fqdn +
+        " anyway?"
+    );
+}
+
+
+function updateRootDomainBanner() {
+
+    const banner =
+        $("rootDomainBanner");
+
+    if (
+        !banner
+    ) {
+        return;
+    }
+
+    if (
+        activeDomain &&
+        isRootDomain(
+            activeDomain.fqdn
+        )
+    ) {
+
+        banner.innerHTML =
+            "<strong>" +
+            "Warning: editing a .root domain." +
+            "</strong><br>" +
+            escapeHTML(
+                activeDomain.fqdn
+            ) +
+            " cannot be published or served, and saves under " +
+            ".root are rejected by the server. " +
+            "Switch to the .suhs domain to edit the live site.";
+
+        banner.classList.remove(
+            "hidden"
+        );
+
+        return;
+    }
+
+    banner.textContent =
+        "";
+
+    banner.classList.add(
+        "hidden"
+    );
+}
+
+
+/* Pick the domain to fall back to when a .root target is refused:
+   its .suhs twin first, then the first .suhs domain in the account,
+   then null (no usable alternative). */
+function suhsFallbackDomain(
+    rootFqdn
+) {
+
+    const twin =
+        suhsTwinOf(
+            rootFqdn
+        );
+
+    if (twin) {
+
+        const twinDomain =
+            domains.find(
+                domain =>
+                    String(
+                        domain.fqdn || ""
+                    )
+                        .toLowerCase() ===
+                    twin
+            );
+
+        if (twinDomain) {
+
+            return twinDomain;
+        }
+    }
+
+    return domains.find(
+        domain =>
+            !isRootDomain(
+                domain.fqdn
+            )
+    ) || null;
+}
+
+
+/* A refusal notice set by resolveEditingDomain, shown only after
+   the site load that follows it finishes, so "Website loaded." does
+   not overwrite it. */
+let pendingStatusAfterLoad =
+    null;
+
+
+function showPendingStatusAfterLoad() {
+
+    if (
+        !pendingStatusAfterLoad
+    ) {
+        return;
+    }
+
+    const message =
+        pendingStatusAfterLoad;
+
+    pendingStatusAfterLoad =
+        null;
+
+    showStatus(
+        message,
+        "error"
+    );
+}
+
+
+/* Resolve a requested editing target. Returns the domain to actually
+   edit, or null. A .root target is refused when a .suhs alternative
+   exists (the user is told why and is switched to it); with no
+   alternative it is allowed only after an explicit confirm, with
+   the banner kept visible while it stays active. */
+function resolveEditingDomain(
+    target
+) {
+
+    if (
+        !target
+    ) {
+
+        return null;
+    }
+
+    if (
+        !isRootDomain(
+            target.fqdn
+        )
+    ) {
+
+        return target;
+    }
+
+    const fallback =
+        suhsFallbackDomain(
+            target.fqdn
+        );
+
+    if (fallback) {
+
+        // Do not showStatus here: the site load that follows would
+        // overwrite the notice with "Website loaded.". It is shown
+        // by showPendingStatusAfterLoad() once the load finishes.
+        pendingStatusAfterLoad =
+            "Cannot edit " +
+            target.fqdn +
+            ": .root domains cannot be published or served. " +
+            "Switched to " +
+            fallback.fqdn +
+            " instead.";
+
+        return fallback;
+    }
+
+    if (
+        confirmRootDomain(
+            target.fqdn
+        )
+    ) {
+
+        return target;
+    }
+
+    return null;
+}
+
+
+/* ============================================================================
+   DRAFT BACKUP (localStorage)
+   The editor keeps page content in memory only, so unsaved work dies
+   with a tab reload or a redeploy. A per-domain+page backup is written
+   (debounced) on every edit and cleared on a successful Save. The
+   server copy always wins on any doubt: a backup is only ever restored
+   after an explicit confirm, and only when it differs from the server
+   copy. Storage failures (private mode, quota) never break editing.
+   ============================================================================ */
+
+const DRAFT_BACKUP_PREFIX =
+    "suhs-draft-backup:";
+
+const DRAFT_BACKUP_DEBOUNCE_MS =
+    1000;
+
+let draftBackupTimer =
+    null;
+
+
+function draftBackupKey(
+    fqdn,
+    contentKey
+) {
+
+    return DRAFT_BACKUP_PREFIX +
+        fqdn +
+        ":" +
+        contentKey;
+}
+
+
+function scheduleDraftBackup() {
+
+    if (
+        !activeDomain
+    ) {
+        return;
+    }
+
+    clearTimeout(
+        draftBackupTimer
+    );
+
+    draftBackupTimer =
+        setTimeout(
+            writeDraftBackup,
+            DRAFT_BACKUP_DEBOUNCE_MS
+        );
+}
+
+
+function writeDraftBackup() {
+
+    draftBackupTimer =
+        null;
+
+    if (
+        !activeDomain
+    ) {
+        return;
+    }
+
+    try {
+
+        localStorage.setItem(
+            draftBackupKey(
+                activeDomain.fqdn,
+                currentPage
+            ),
+            JSON.stringify({
+                content:
+                    currentHTML,
+
+                savedAt:
+                    Date.now()
+            })
+        );
+
+    } catch (errorObject) {
+
+        // Private mode, quota, or disabled storage: the editor still
+        // works, there is just no reload backup. Never break editing.
+        console.warn(
+            "Draft backup unavailable:",
+            errorObject
+        );
+    }
+}
+
+
+function readDraftBackup(
+    fqdn,
+    contentKey
+) {
+
+    try {
+
+        const raw =
+            localStorage.getItem(
+                draftBackupKey(
+                    fqdn,
+                    contentKey
+                )
+            );
+
+        if (!raw) {
+
+            return null;
+        }
+
+        const parsed =
+            JSON.parse(
+                raw
+            );
+
+        if (
+            !parsed ||
+            typeof parsed.content !==
+                "string"
+        ) {
+
+            return null;
+        }
+
+        return parsed;
+
+    } catch {
+
+        return null;
+    }
+}
+
+
+function clearDraftBackup(
+    fqdn,
+    contentKey
+) {
+
+    clearTimeout(
+        draftBackupTimer
+    );
+
+    draftBackupTimer =
+        null;
+
+    try {
+
+        localStorage.removeItem(
+            draftBackupKey(
+                fqdn,
+                contentKey
+            )
+        );
+
+    } catch {}
+}
+
+
+/* After a site loads, offer a stored draft backup for the current page
+   when it differs from the server copy (or when the server has no copy
+   yet and the page is still the blank starter). The restore is
+   explicit: Cancel keeps the server copy and discards the backup. A
+   backup identical to the server copy is cleared silently. */
+function offerDraftBackupForCurrentPage() {
+
+    if (
+        !activeDomain
+    ) {
+        return;
+    }
+
+    const backup =
+        readDraftBackup(
+            activeDomain.fqdn,
+            currentPage
+        );
+
+    if (!backup) {
+
+        return;
+    }
+
+    const page =
+        sitePages.find(
+            item =>
+                item.content_key ===
+                currentPage
+        );
+
+    const serverContent =
+        page
+            ? page.content
+            : null;
+
+    if (
+        serverContent !== null &&
+        backup.content ===
+            serverContent
+    ) {
+
+        clearDraftBackup(
+            activeDomain.fqdn,
+            currentPage
+        );
+
+        return;
+    }
+
+    const when =
+        backup.savedAt
+            ? new Date(
+                backup.savedAt
+            ).toLocaleString()
+            : "an unknown time";
+
+    const restore =
+        window.confirm(
+            "Unsaved draft backup found for " +
+            currentPage +
+            " on " +
+            activeDomain.fqdn +
+            " (saved " +
+            when +
+            ").\n\n" +
+            "Restore the backup? Choose Cancel to keep the " +
+            (
+                serverContent === null
+                    ? "blank starter page"
+                    : "server copy"
+            ) +
+            " instead — the backup will be discarded."
+        );
+
+    if (!restore) {
+
+        clearDraftBackup(
+            activeDomain.fqdn,
+            currentPage
+        );
+
+        return;
+    }
+
+    if (page) {
+
+        page.content =
+            backup.content;
+
+    } else {
+
+        sitePages.push({
+            content_key:
+                currentPage,
+
+            content:
+                backup.content
+        });
+
+        renderPageSelect();
+    }
+
+    currentHTML =
+        backup.content;
+
+    $("sourceEditor")
+        .value =
+        backup.content;
+
+    if (
+        editorMode ===
+        "visual"
+    ) {
+
+        loadVisualFrame();
+    }
+
+    showStatus(
+        "Draft backup restored. Remember to Save.",
+        "success"
+    );
 }
 
 
@@ -4713,16 +5274,65 @@ $("domainSelect")
         "change",
         async event => {
 
-            activeDomain =
+            const target =
                 domains.find(
                     domain =>
                         domain.fqdn ===
                         event.target.value
                 ) || null;
 
+            const resolved =
+                resolveEditingDomain(
+                    target
+                );
+
+            if (
+                !resolved
+            ) {
+
+                // Refused: the user declined the .root domain and
+                // there is no .suhs alternative. Put the select back
+                // on the previous domain and load nothing.
+                event.target.value =
+                    activeDomain
+                        ? activeDomain.fqdn
+                        : "";
+
+                renderDomainInfo();
+
+                return;
+            }
+
+            if (
+                activeDomain &&
+                resolved.fqdn ===
+                    activeDomain.fqdn
+            ) {
+
+                // Refused .root, fell back to the domain already
+                // active: nothing to reload. Put the select back
+                // and show the refusal notice now.
+                event.target.value =
+                    resolved.fqdn;
+
+                renderDomainInfo();
+
+                showPendingStatusAfterLoad();
+
+                return;
+            }
+
+            activeDomain =
+                resolved;
+
+            event.target.value =
+                resolved.fqdn;
+
             renderDomainInfo();
 
             await loadSitePages();
+
+            showPendingStatusAfterLoad();
         }
     );
 
@@ -4852,27 +5462,53 @@ async function loadSitePages() {
 
     if (!response.ok) {
 
-        sitePages = [
-            {
-                content_key:
-                    "index.html",
+        // The server said no: surface its real message instead of
+        // silently substituting a blank starter document. With
+        // Worker v6 live, a .root load returns 400 not_public_site
+        // naming the domain and directing the user to the .suhs
+        // domain. A domain with no pages yet is NOT this branch:
+        // the server returns OK with an empty list for that case.
+        // sitePages / currentPage are left untouched, so the editor
+        // keeps whatever it had instead of fabricating a new site.
+        let serverMessage =
+            "Could not load " +
+            activeDomain.fqdn +
+            " (HTTP " +
+            response.status +
+            ").";
 
-                content:
-                    createStarterDocument(
-                        activeDomain.fqdn
-                    )
-            }
-        ];
+        try {
 
-        currentPage =
-            "index.html";
+            const errorData =
+                await response.json();
 
-        renderPageSelect();
+            serverMessage =
+                errorData.message ||
+                errorData.error ||
+                serverMessage;
 
-        loadCurrentPage();
+        } catch {
+
+            try {
+
+                const errorText =
+                    await response.text();
+
+                if (
+                    errorText &&
+                    errorText.trim()
+                ) {
+
+                    serverMessage =
+                        errorText.trim();
+                }
+
+            } catch {}
+        }
 
         showStatus(
-            "New website ready."
+            serverMessage,
+            "error"
         );
 
         return;
@@ -4923,6 +5559,8 @@ async function loadSitePages() {
         "Website loaded.",
         "success"
     );
+
+    offerDraftBackupForCurrentPage();
 }
 
 
@@ -7159,6 +7797,19 @@ function bindEditorControls() {
     $("formatHtmlButton")
         .onclick =
         formatSourceHTML;
+
+    $("sourceEditor")
+        .addEventListener(
+            "input",
+            () => {
+
+                currentHTML =
+                    $("sourceEditor")
+                        .value;
+
+                scheduleDraftBackup();
+            }
+        );
 
     $("newPageButton")
         .onclick =
@@ -10400,6 +11051,8 @@ function saveCurrentIntoMemoryOnly() {
         page.content =
             currentHTML;
     }
+
+    scheduleDraftBackup();
 }
 
 
@@ -10696,6 +11349,11 @@ async function saveCurrentPage() {
                 "Save failed."
             );
         }
+
+        clearDraftBackup(
+            activeDomain.fqdn,
+            page.content_key
+        );
 
         showStatus(
             data.message ||
