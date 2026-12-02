@@ -8355,6 +8355,15 @@ function enablePaintMode() {
     const stage =
         $("canvasStage");
 
+    // Mobile: the stage is a scrollable area (overflow: auto), so a
+    // touch drag is claimed by the browser as a pan/scroll gesture and
+    // the paint handlers only ever see pointercancel — the canvas drags
+    // instead of painting. Claiming the touch while paint mode is active
+    // lets the pointer events reach the handlers. Restored in
+    // disablePaintMode so other tools keep normal touch scrolling.
+    stage.style.touchAction =
+        "none";
+
     stage.onpointerdown =
         startPainting;
 
@@ -8373,6 +8382,9 @@ function disablePaintMode() {
 
     const stage =
         $("canvasStage");
+
+    stage.style.touchAction =
+        "";
 
     stage.onpointerdown =
         null;
