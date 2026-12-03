@@ -597,6 +597,7 @@ footer {
       <p>
         The public namespace used for websites,
         applications, projects and services.
+        Publicly reachable at yourname.sendushomesafe.com.
       </p>
     </div>
 
@@ -605,7 +606,8 @@ footer {
       <p>
         The paired administrative namespace used
         to manage the corresponding public .suhs
-        domain.
+        domain. Publicly reachable at
+        yourname.sendushomesafe.com/root.
       </p>
     </div>
 
@@ -627,6 +629,13 @@ footer {
 
   </div>
 
+  <p class="section-copy">
+    The .suhs and .root names work in a browser with the
+    SUHS gateway installed. Without the gateway, your site
+    is still public at yourname.sendushomesafe.com, and
+    your admin area at yourname.sendushomesafe.com/root.
+  </p>
+
 </section>
 
 <section id="register">
@@ -635,7 +644,9 @@ footer {
 
   <p class="section-copy">
     Register a public .suhs namespace and its paired
-    .root administrative namespace.
+    .root administrative namespace. Your site will be
+    publicly reachable at yourname.sendushomesafe.com,
+    and your admin area at yourname.sendushomesafe.com/root.
   </p>
 
   <form id="registrationForm">
@@ -1247,7 +1258,8 @@ document.getElementById("registrationForm").addEventListener("submit", async eve
       throw new Error(data.message || data.error || "Registration failed.");
     }
 
-    setStatus(registrationStatus, `Registered ${data.public_domain}. Your administrative domain is ${data.admin_domain} — the .suhs address is your public site and the .root address is where you manage it.`, "success");
+    const publicSite = data.public_domain.replace(/\.suhs$/, ".sendushomesafe.com");
+    setStatus(registrationStatus, `Registered ${data.public_domain}. Your administrative domain is ${data.admin_domain}. Your site is publicly reachable at ${publicSite}, and your admin area at ${publicSite}/root.`, "success");
 
     document.getElementById("loginIdentifier").value = email;
     document.getElementById("loginPassword").value = password;
