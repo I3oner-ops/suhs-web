@@ -534,6 +534,7 @@ footer {
   <nav>
     <a href="#about">About</a>
     <a href="#registry">Registry</a>
+    <a href="#gateway">Gateway</a>
     <a href="#register">Register</a>
     <a href="#login">Login</a>
   </nav>
@@ -597,6 +598,7 @@ footer {
       <p>
         The public namespace used for websites,
         applications, projects and services.
+        Publicly reachable at yourname.sendushomesafe.com.
       </p>
     </div>
 
@@ -605,7 +607,8 @@ footer {
       <p>
         The paired administrative namespace used
         to manage the corresponding public .suhs
-        domain.
+        domain. Publicly reachable at
+        yourname.sendushomesafe.com/root.
       </p>
     </div>
 
@@ -627,6 +630,72 @@ footer {
 
   </div>
 
+  <p class="section-copy">
+    The .suhs and .root names work in a browser with the
+    SUHS gateway installed. Without the gateway, your site
+    is still public at yourname.sendushomesafe.com, and
+    your admin area at yourname.sendushomesafe.com/root.
+  </p>
+
+</section>
+
+<section id="gateway">
+
+  <h2>The Gateway</h2>
+
+  <p class="section-copy">
+    The .suhs and .root names are short names. To use them in
+    your browser, install the free SUHS Gateway extension — it
+    turns yourname.suhs into yourname.sendushomesafe.com and
+    yourname.root into yourname.sendushomesafe.com/root.
+    Without it, your site is still public at those
+    .sendushomesafe.com addresses.
+  </p>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Chromium</h3>
+      <p>
+        Chrome, Edge, Brave, Opera, Vivaldi and Arc. Download
+        the .zip, extract it, turn on Developer mode on your
+        browser's extensions page and load the folder.
+      </p>
+      <a class="button" href="suhs-extension-chromium.zip" download>Download for Chromium</a>
+    </div>
+
+    <div class="card">
+      <h3>Firefox</h3>
+      <p>
+        Firefox on desktop, and Tor Browser. Download the .zip,
+        extract it, and load it as a temporary add-on from
+        about:debugging. It is removed when Firefox closes — a
+        signed build for permanent install is the next step.
+      </p>
+      <a class="button" href="suhs-extension-firefox.zip" download>Download for Firefox</a>
+    </div>
+
+    <div class="card">
+      <h3>Apple devices</h3>
+      <p>
+        There is no Safari package — Apple charges $99 a year to
+        distribute one. Use Orion, a free browser for Mac, iPhone
+        and iPad that installs Chrome and Firefox extensions
+        directly.
+      </p>
+      <a class="button" href="https://www.kagi.com/orion">Get Orion</a>
+    </div>
+
+  </div>
+
+  <p class="section-copy">
+    Full install steps for every browser, including Android and
+    other browsers, are on the
+    <a href="download.html">Gateway download page</a>. The
+    extension only redirects .suhs and .root addresses — it
+    collects no data, tracks nothing and reads no page content.
+  </p>
+
 </section>
 
 <section id="register">
@@ -635,7 +704,9 @@ footer {
 
   <p class="section-copy">
     Register a public .suhs namespace and its paired
-    .root administrative namespace.
+    .root administrative namespace. Your site will be
+    publicly reachable at yourname.sendushomesafe.com,
+    and your admin area at yourname.sendushomesafe.com/root.
   </p>
 
   <form id="registrationForm">
@@ -1247,7 +1318,8 @@ document.getElementById("registrationForm").addEventListener("submit", async eve
       throw new Error(data.message || data.error || "Registration failed.");
     }
 
-    setStatus(registrationStatus, `Registered ${data.public_domain}. Your administrative domain is ${data.admin_domain} — the .suhs address is your public site and the .root address is where you manage it.`, "success");
+    const publicSite = data.public_domain.replace(/\.suhs$/, ".sendushomesafe.com");
+    setStatus(registrationStatus, `Registered ${data.public_domain}. Your administrative domain is ${data.admin_domain}. Your site is publicly reachable at ${publicSite}, and your admin area at ${publicSite}/root.`, "success");
 
     document.getElementById("loginIdentifier").value = email;
     document.getElementById("loginPassword").value = password;
