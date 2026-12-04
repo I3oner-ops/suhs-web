@@ -9,11 +9,11 @@
   content="width=device-width, initial-scale=1.0"
 >
 
-<title>SUHS — Registry</title>
+<title>SUHS — HomeSpace</title>
 
 <meta
   name="description"
-  content="SUHS independent namespace registry, profiles, domains and virtual email."
+  content="SUHS HomeSpace, profiles, domains and virtual email."
 >
 
 <style>
@@ -533,7 +533,7 @@ footer {
 
   <nav>
     <a href="#about">About</a>
-    <a href="#registry">Registry</a>
+    <a href="#registry">HomeSpace</a>
     <a href="#gateway">Gateway</a>
     <a href="#browser">Browser</a>
     <a href="#register">Register</a>
@@ -580,7 +580,7 @@ footer {
   <p class="section-copy">
     SUHS provides an alternative namespace and gateway
     system for participating websites and services.
-    The registry maintains domain ownership, administrative
+    HomeSpace maintains domain ownership, administrative
     relationships, profiles and virtual mailbox identities.
   </p>
 
@@ -589,7 +589,7 @@ footer {
 <section id="registry">
 
   <h2>
-    The Registry
+    HomeSpace
   </h2>
 
   <div class="grid">
@@ -616,7 +616,7 @@ footer {
     <div class="card">
       <h3>Profile Identity</h3>
       <p>
-        Every registered owner can have a registry
+        Every registered owner can have a HomeSpace
         profile associated with their SUHS identity.
       </p>
     </div>
@@ -730,7 +730,7 @@ footer {
 
 <section id="register">
 
-  <h2>Register</h2>
+  <h2>SignUpHomeSpace</h2>
 
   <p class="section-copy">
     Register a public .suhs namespace and its paired
@@ -1297,7 +1297,7 @@ document.getElementById("deleteAccountButton").addEventListener("click", async (
 
     if (!response.ok) {
       if (response.status === 404) {
-        throw new Error("Account deletion is not available yet — the registry update that adds it has not been deployed.");
+        throw new Error("Account deletion is not available yet — the HomeSpace update that adds it has not been deployed.");
       }
       throw new Error(data.message || data.error || "Account deletion failed.");
     }
