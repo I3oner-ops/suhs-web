@@ -155,6 +155,8 @@ button {
 
     font-weight: 800;
     font-size: 12px;
+
+    white-space: nowrap;
 }
 
 .header-button:hover {
@@ -663,6 +665,7 @@ button {
     position: relative;
 
     display: flex;
+    flex-direction: column;
 
     overflow: hidden;
 
@@ -697,6 +700,8 @@ button {
 
 .canvas-frame {
     position: relative;
+
+    transform-origin: 0 0;
 
     width: 1100px;
     min-width: 320px;
@@ -824,7 +829,17 @@ button {
 
     pointer-events: auto;
 
+    touch-action: none;
+
     z-index: 810;
+}
+
+.resize-handle::before {
+    content: "";
+
+    position: absolute;
+
+    inset: -9px;
 }
 
 .rotate-handle {
@@ -848,7 +863,17 @@ button {
 
     pointer-events: auto;
 
+    touch-action: none;
+
     z-index: 810;
+}
+
+.rotate-handle::before {
+    content: "";
+
+    position: absolute;
+
+    inset: -8px;
 }
 
 .rotate-handle::after {
@@ -1499,6 +1524,160 @@ button {
 }
 
 /* ============================================================================
+   MOBILE P0 FIXES (2026-12-02)
+   Canvas zoom bar, inspector drawer, mobile site menu. Desktop layout
+   unchanged: the zoom bar is the only new visible desktop element, and in
+   Fit mode at desktop width it computes to 100%.
+   ============================================================================ */
+
+.canvas-frame-wrap {
+    flex: none;
+}
+
+.canvas-zoombar {
+    flex: none;
+
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 6px 10px;
+
+    background: #0c1017;
+    border-bottom: 1px solid #26303c;
+}
+
+.zoom-label {
+    color: #7f8da0;
+
+    font-size: 11px;
+    font-weight: 900;
+}
+
+.zoom-value {
+    color: #9ba8b8;
+
+    font-size: 11px;
+    font-weight: 800;
+
+    min-width: 38px;
+}
+
+.inspector-toggle {
+    display: none;
+}
+
+.inspector-close {
+    display: none;
+
+    position: absolute;
+
+    top: 8px;
+    right: 8px;
+
+    width: 32px;
+    height: 32px;
+
+    border: 0;
+    border-radius: 6px;
+
+    background: #1a222d;
+    color: #fff;
+
+    font-size: 18px;
+    line-height: 1;
+}
+
+.inspector-backdrop {
+    display: none;
+
+    position: fixed;
+
+    inset: 0;
+
+    background: rgba(0,0,0,.45);
+
+    z-index: 1400;
+}
+
+.inspector-backdrop.visible {
+    display: block;
+}
+
+.mobile-site-button {
+    display: none;
+}
+
+.logout-nav-button {
+    display: none;
+}
+
+.mobile-site-menu {
+    display: none;
+
+    position: fixed;
+
+    left: 70px;
+    top: 70px;
+
+    width: min(300px, calc(100vw - 84px));
+
+    background: #0c121a;
+
+    border: 1px solid #344252;
+    border-radius: 9px;
+
+    box-shadow:
+        0 20px 60px rgba(0,0,0,.55);
+
+    padding: 12px;
+
+    z-index: 2000;
+}
+
+.mobile-site-menu.open {
+    display: block;
+}
+
+.mobile-site-menu .domain-select,
+.mobile-site-menu .profile-select,
+.mobile-site-menu .domain-info,
+.mobile-site-menu .profile-info {
+    display: block;
+}
+
+.mobile-site-menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 8px;
+
+    font-size: 12px;
+}
+
+.mobile-site-menu-label {
+    margin: 8px 2px 5px;
+
+    color: #687789;
+
+    font-size: 9px;
+    font-weight: 900;
+
+    text-transform: uppercase;
+    letter-spacing: 1.3px;
+}
+
+.mobile-active-domain {
+    margin-top: 10px;
+
+    color: #8795a7;
+
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* ============================================================================
    RESPONSIVE
    ============================================================================ */
 
@@ -1547,11 +1726,88 @@ button {
     .user-label {
         display: none;
     }
+
+    .mobile-site-button {
+        display: flex;
+    }
 }
 
 @media (max-width: 600px) {
-    .inspector {
+    .header {
+        padding: 0 8px;
+    }
+
+    .logo {
+        font-size: 17px;
+        gap: 7px;
+    }
+
+    .logo-sub {
         display: none;
+    }
+
+    .header-center {
+        gap: 5px;
+    }
+
+    .header-right {
+        gap: 5px;
+    }
+
+    .header-button {
+        padding: 0 8px;
+    }
+
+    #undoButton .header-button-label,
+    #redoButton .header-button-label {
+        display: none;
+    }
+
+    #logoutButton {
+        display: none;
+    }
+
+    .logout-nav-button {
+        display: flex;
+    }
+
+    .inspector-toggle {
+        display: inline-block;
+    }
+
+    .inspector {
+        display: block;
+
+        position: fixed;
+
+        top: 60px;
+        right: 0;
+        bottom: 0;
+
+        width: min(320px, 92vw);
+        min-width: 0;
+
+        overflow-y: auto;
+
+        border-left: 1px solid #26303c;
+
+        box-shadow:
+            -12px 0 40px rgba(0,0,0,.5);
+
+        transform: translateX(105%);
+
+        transition:
+            transform .25s ease;
+
+        z-index: 1500;
+    }
+
+    .inspector.mobile-open {
+        transform: translateX(0);
+    }
+
+    .inspector-close {
+        display: block;
     }
 
     .tool {
@@ -1663,7 +1919,7 @@ button {
             id="undoButton"
             data-tip="Undo the last website editing action."
         >
-            ↶ Undo
+            ↶ <span class="header-button-label">Undo</span>
         </button>
 
         <button
@@ -1671,7 +1927,7 @@ button {
             id="redoButton"
             data-tip="Redo the last undone website editing action."
         >
-            ↷ Redo
+            ↷ <span class="header-button-label">Redo</span>
         </button>
 
         <button
@@ -1679,7 +1935,7 @@ button {
             id="saveButton"
             data-tip="Save your current website work without publishing it."
         >
-            Save
+            <span class="header-button-label">Save</span>
         </button>
 
         <button
@@ -1687,7 +1943,7 @@ button {
             id="publishButton"
             data-tip="Publish the current page to your SUHS domain."
         >
-            Publish
+            <span class="header-button-label">Publish</span>
         </button>
 
     </div>
@@ -1703,12 +1959,57 @@ button {
             class="header-button"
             id="logoutButton"
         >
-            Log Out
+            <span class="header-button-label">Log Out</span>
         </button>
 
     </div>
 
 </header>
+
+<!-- Mobile site menu (P0-7): domain/profile pickers on small screens.
+     The selects are moved here while the menu is open and moved back
+     to the sidebar when it closes. -->
+
+<div
+    class="mobile-site-menu"
+    id="mobileSiteMenu"
+>
+
+    <div class="mobile-site-menu-header">
+
+        <strong>
+            Website &amp; Profile
+        </strong>
+
+        <button
+            class="panel-close"
+            id="mobileSiteMenuClose"
+            type="button"
+            aria-label="Close"
+        >
+            ×
+        </button>
+
+    </div>
+
+    <div class="mobile-site-menu-label">
+        Website
+    </div>
+
+    <div id="mobileDomainSlot"></div>
+
+    <div class="mobile-site-menu-label">
+        Profile
+    </div>
+
+    <div id="mobileProfileSlot"></div>
+
+    <div
+        class="mobile-active-domain"
+        id="mobileActiveDomain"
+    ></div>
+
+</div>
 
 
 <main class="main">
@@ -1778,6 +2079,26 @@ button {
         <span>Email</span>
     </button>
 
+    <button
+        class="nav-button mobile-site-button"
+        id="mobileSiteButton"
+        type="button"
+        title="Website"
+    >
+        <span class="nav-icon">🌐</span>
+        <span>Site</span>
+    </button>
+
+    <button
+        class="nav-button logout-nav-button"
+        id="logoutButtonMobile"
+        type="button"
+        title="Log Out"
+    >
+        <span class="nav-icon">⏻</span>
+        <span>Log Out</span>
+    </button>
+
 </aside>
 
 
@@ -1800,6 +2121,15 @@ button {
     <!-- EDITOR TOP BAR -->
 
     <div class="editor-topbar">
+
+        <button
+            class="mode-button inspector-toggle"
+            id="inspectorToggleButton"
+            type="button"
+            title="Open the inspector panel."
+        >
+            ⛭ Inspector
+        </button>
 
         <select
             class="page-select"
@@ -2022,9 +2352,60 @@ button {
     <div class="canvas-area" id="canvasArea">
 
         <div
+            class="canvas-zoombar"
+            id="canvasZoomBar"
+        >
+
+            <span class="zoom-label">Zoom</span>
+
+            <button
+                class="mode-button zoom-button active"
+                type="button"
+                data-zoom="fit"
+            >
+                Fit
+            </button>
+
+            <button
+                class="mode-button zoom-button"
+                type="button"
+                data-zoom="0.5"
+            >
+                50%
+            </button>
+
+            <button
+                class="mode-button zoom-button"
+                type="button"
+                data-zoom="0.75"
+            >
+                75%
+            </button>
+
+            <button
+                class="mode-button zoom-button"
+                type="button"
+                data-zoom="1"
+            >
+                100%
+            </button>
+
+            <span
+                class="zoom-value"
+                id="zoomValue"
+            ></span>
+
+        </div>
+
+        <div
             class="canvas-stage"
             id="canvasStage"
         >
+
+            <div
+                class="canvas-frame-wrap"
+                id="canvasFrameWrap"
+            >
 
             <div
                 class="canvas-frame"
@@ -2060,6 +2441,8 @@ button {
                         title="Drag to rotate"
                     ></div>
                 </div>
+
+            </div>
 
             </div>
 
@@ -2658,6 +3041,15 @@ button {
     class="inspector"
     id="inspector"
 >
+
+    <button
+        class="inspector-close"
+        id="inspectorCloseButton"
+        type="button"
+        aria-label="Close inspector"
+    >
+        ×
+    </button>
 
     <!-- SELECTED OBJECT -->
 
@@ -3475,6 +3867,11 @@ button {
 
 </aside>
 
+<div
+    class="inspector-backdrop"
+    id="inspectorBackdrop"
+></div>
+
 </section>
 
 </main>
@@ -4187,6 +4584,14 @@ function bindAuthentication() {
             "click",
             logout
         );
+
+    // Mobile (P0-1): the header Log Out is hidden at <=600px and the
+    // sidebar Log Out takes its place.
+    $("logoutButtonMobile")
+        .addEventListener(
+            "click",
+            logout
+        );
 }
 
 
@@ -4484,7 +4889,31 @@ function selectInitialDomain() {
 
     if (!activeDomain) {
 
+        // Mobile (P0-7): prefer the .suhs domain over the .root domain
+        // when no ?domain= was given — the .root domain's /site/ endpoint
+        // has a known 400 quirk, and the editor would otherwise silently
+        // land on the wrong domain.
         activeDomain =
+            domains.find(
+                domain =>
+                    String(
+                        domain.fqdn || ""
+                    )
+                        .toLowerCase()
+                        .endsWith(
+                            ".suhs"
+                        )
+            ) ||
+            domains.find(
+                domain =>
+                    String(
+                        domain.fqdn || ""
+                    )
+                        .toLowerCase()
+                        .includes(
+                            "sendushomesafe.com"
+                        )
+            ) ||
             domains[0];
     }
 }
@@ -4615,6 +5044,28 @@ function renderDomainInfo() {
                 activeDomain.tier || ""
             )}
         `;
+
+    // Mobile (P0-7): show the active domain on the small-screen Site
+    // button and in the mobile site menu.
+    const siteButton =
+        $("mobileSiteButton");
+
+    if (siteButton) {
+
+        siteButton.title =
+            "Website: " +
+            activeDomain.fqdn;
+    }
+
+    const activeDomainLabel =
+        $("mobileActiveDomain");
+
+    if (activeDomainLabel) {
+
+        activeDomainLabel.textContent =
+            "Editing: " +
+            activeDomain.fqdn;
+    }
 }
 
 
@@ -4767,6 +5218,14 @@ function bindNavigation() {
         .forEach(
             button => {
 
+                // Mobile (P0-1/P0-7): the Site and Log Out buttons in the
+                // sidebar are actions, not views — they have no data-view
+                // and must not go through showView.
+                if (!button.dataset.view) {
+
+                    return;
+                }
+
                 button.addEventListener(
                     "click",
                     () => {
@@ -4784,6 +5243,10 @@ function bindNavigation() {
 function showView(
     name
 ) {
+
+    // Mobile (P0-7): the site menu is a fixed overlay — close it when
+    // the view changes so it never floats over another view.
+    closeMobileSiteMenu();
 
     document
         .querySelectorAll(
@@ -4824,6 +5287,13 @@ function showView(
     if (name === "profile") {
 
         populateProfile();
+    }
+
+    if (name === "editor") {
+
+        // The canvas stage has no size while the editor view is hidden,
+        // so re-fit the zoom when coming back to it.
+        applyCanvasZoom();
     }
 }
 
@@ -7270,6 +7740,10 @@ function activateTool(
     activeTool =
         tool;
 
+    // Mobile (P0-5): the frame drag path owns touch gestures only while
+    // the animate or pin tool is active — same pattern as the paint fix.
+    syncFrameDragTouchAction();
+
     document
         .querySelectorAll(
             ".tool"
@@ -7326,7 +7800,46 @@ function activateTool(
         const section =
             $("layersSection");
 
-        if (section) {
+        // Mobile (P0-3): the Layers list lives inside the inspector,
+        // which is a slide-over drawer at <=600px — open the drawer and
+        // scroll to the list inside it instead of scrolling a hidden
+        // element and claiming success.
+        if (
+            window.matchMedia(
+                "(max-width: 600px)"
+            ).matches
+        ) {
+
+            openInspectorDrawer();
+
+            if (section) {
+
+                requestAnimationFrame(
+                    () => section.scrollIntoView(
+                        {
+                            behavior:
+                                "smooth",
+
+                            block:
+                                "start"
+                        }
+                    )
+                );
+
+                section.classList.add(
+                    "flash"
+                );
+
+                setTimeout(
+                    () => section.classList
+                        .remove(
+                            "flash"
+                        ),
+                    1200
+                );
+            }
+
+        } else if (section) {
 
             section.scrollIntoView(
                 {
@@ -8485,14 +8998,21 @@ function canvasPoint(
         $("canvasFrame")
             .getBoundingClientRect();
 
+    // The frame is rendered scaled (P0-4), so its on-screen rect is in
+    // scaled pixels while the paint SVG inside it is in layout pixels.
+    const scale =
+        currentCanvasScale();
+
     return {
         x:
-            event.clientX -
-            rect.left,
+            (event.clientX -
+            rect.left) /
+            scale,
 
         y:
-            event.clientY -
-            rect.top
+            (event.clientY -
+            rect.top) /
+            scale
     };
 }
 
@@ -12254,6 +12774,442 @@ function isTypingContext() {
 
 
 /* ============================================================================
+   MOBILE P0 FIXES (2026-12-02)
+   Canvas zoom (P0-4), inspector drawer (P0-2), mobile site menu (P0-7),
+   frame-drag touch ownership (P0-5). Desktop behavior unchanged: Fit at
+   desktop width computes to 100%, and the drawer/menu only exist at
+   small widths.
+   ============================================================================ */
+
+const CANVAS_DESIGN_WIDTH =
+    1100;
+
+const CANVAS_DESIGN_HEIGHT =
+    700;
+
+let canvasZoomMode =
+    "fit";
+
+let canvasZoomScale =
+    1;
+
+
+function currentCanvasScale() {
+
+    return canvasZoomScale;
+}
+
+
+function applyCanvasZoom() {
+
+    const stage =
+        $("canvasStage");
+
+    const frame =
+        $("canvasFrame");
+
+    const wrap =
+        $("canvasFrameWrap");
+
+    if (!stage || !frame || !wrap) {
+
+        return;
+    }
+
+    const style =
+        getComputedStyle(
+            stage
+        );
+
+    const padding =
+        parseFloat(style.paddingLeft || 0) +
+        parseFloat(style.paddingRight || 0);
+
+    const available =
+        Math.max(
+            200,
+            stage.clientWidth - padding
+        );
+
+    let scale =
+        canvasZoomMode === "fit"
+            ? Math.min(
+                1,
+                available /
+                CANVAS_DESIGN_WIDTH
+            )
+            : canvasZoomMode;
+
+    scale =
+        Math.max(
+            0.1,
+            Math.min(
+                2,
+                scale
+            )
+        );
+
+    canvasZoomScale =
+        scale;
+
+    // The frame keeps its 1100px layout width — the site inside the
+    // iframe lays out exactly as before — and only its rendering is
+    // scaled. The wrapper takes the scaled footprint so the stage does
+    // not scroll a mostly-empty layout box.
+    frame.style.transform =
+        "scale(" + scale + ")";
+
+    wrap.style.width =
+        (CANVAS_DESIGN_WIDTH * scale) +
+        "px";
+
+    wrap.style.height =
+        (CANVAS_DESIGN_HEIGHT * scale) +
+        "px";
+
+    const label =
+        $("zoomValue");
+
+    if (label) {
+
+        label.textContent =
+            Math.round(scale * 100) +
+            "%";
+    }
+
+    document
+        .querySelectorAll(
+            ".zoom-button"
+        )
+        .forEach(
+            button => {
+
+                button.classList.toggle(
+                    "active",
+                    button.dataset.zoom ===
+                        String(canvasZoomMode)
+                );
+            }
+        );
+}
+
+
+function setCanvasZoom(
+    mode
+) {
+
+    canvasZoomMode =
+        mode === "fit"
+            ? "fit"
+            : parseFloat(mode);
+
+    applyCanvasZoom();
+}
+
+
+document
+    .querySelectorAll(
+        ".zoom-button"
+    )
+    .forEach(
+        button => {
+
+            button.addEventListener(
+                "click",
+                () => setCanvasZoom(
+                    button.dataset.zoom
+                )
+            );
+        }
+    );
+
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        // A resize past a breakpoint must also park the small-screen
+        // overlays back in their desktop state.
+        if (
+            window.innerWidth > 600
+        ) {
+
+            closeInspectorDrawer();
+        }
+
+        if (
+            window.innerWidth > 800
+        ) {
+
+            closeMobileSiteMenu();
+        }
+
+        applyCanvasZoom();
+    }
+);
+
+
+window.addEventListener(
+    "keydown",
+    event => {
+
+        if (event.key !== "Escape") {
+
+            return;
+        }
+
+        closeInspectorDrawer();
+
+        closeMobileSiteMenu();
+    }
+);
+
+
+applyCanvasZoom();
+
+
+/* --- Inspector drawer (P0-2) --- */
+
+
+function openInspectorDrawer() {
+
+    $("inspector")
+        .classList.add(
+            "mobile-open"
+        );
+
+    $("inspectorBackdrop")
+        .classList.add(
+            "visible"
+        );
+}
+
+
+function closeInspectorDrawer() {
+
+    const inspector =
+        $("inspector");
+
+    if (inspector) {
+
+        inspector.classList.remove(
+            "mobile-open"
+        );
+    }
+
+    const backdrop =
+        $("inspectorBackdrop");
+
+    if (backdrop) {
+
+        backdrop.classList.remove(
+            "visible"
+        );
+    }
+}
+
+
+function toggleInspectorDrawer() {
+
+    if (
+        $("inspector")
+            .classList.contains(
+                "mobile-open"
+            )
+    ) {
+
+        closeInspectorDrawer();
+
+    } else {
+
+        openInspectorDrawer();
+    }
+}
+
+
+$("inspectorToggleButton")
+    .addEventListener(
+        "click",
+        toggleInspectorDrawer
+    );
+
+$("inspectorCloseButton")
+    .addEventListener(
+        "click",
+        closeInspectorDrawer
+    );
+
+$("inspectorBackdrop")
+    .addEventListener(
+        "click",
+        closeInspectorDrawer
+    );
+
+
+/* --- Mobile site menu (P0-7) --- */
+
+
+let siteMenuOpen =
+    false;
+
+let siteMenuMoved =
+    null;
+
+
+function openMobileSiteMenu() {
+
+    if (
+        !window.matchMedia(
+            "(max-width: 800px)"
+        ).matches
+    ) {
+
+        return;
+    }
+
+    const menu =
+        $("mobileSiteMenu");
+
+    if (!menu) {
+
+        return;
+    }
+
+    // Move the real selects (with their listeners and options) into the
+    // menu; they move back when it closes, so there is only ever one
+    // copy of each control.
+    const domainSelect =
+        $("domainSelect");
+
+    const domainInfo =
+        $("domainInfo");
+
+    const profileSelect =
+        $("profileSelect");
+
+    const profileInfo =
+        $("profileInfo");
+
+    siteMenuMoved = [
+        [domainSelect, domainSelect.parentNode, domainSelect.nextSibling],
+        [domainInfo, domainInfo.parentNode, domainInfo.nextSibling],
+        [profileSelect, profileSelect.parentNode, profileSelect.nextSibling],
+        [profileInfo, profileInfo.parentNode, profileInfo.nextSibling]
+    ];
+
+    $("mobileDomainSlot")
+        .appendChild(domainSelect);
+
+    $("mobileDomainSlot")
+        .appendChild(domainInfo);
+
+    $("mobileProfileSlot")
+        .appendChild(profileSelect);
+
+    $("mobileProfileSlot")
+        .appendChild(profileInfo);
+
+    menu.classList.add(
+        "open"
+    );
+
+    siteMenuOpen =
+        true;
+}
+
+
+function closeMobileSiteMenu() {
+
+    if (!siteMenuOpen) {
+
+        return;
+    }
+
+    siteMenuOpen =
+        false;
+
+    const menu =
+        $("mobileSiteMenu");
+
+    if (menu) {
+
+        menu.classList.remove(
+            "open"
+        );
+    }
+
+    if (siteMenuMoved) {
+
+        siteMenuMoved.forEach(
+            ([element, parent, next]) => {
+
+                if (element && parent) {
+
+                    parent.insertBefore(
+                        element,
+                        next
+                    );
+                }
+            }
+        );
+
+        siteMenuMoved =
+            null;
+    }
+}
+
+
+$("mobileSiteButton")
+    .addEventListener(
+        "click",
+        () => {
+
+            if (siteMenuOpen) {
+
+                closeMobileSiteMenu();
+
+            } else {
+
+                openMobileSiteMenu();
+            }
+        }
+    );
+
+$("mobileSiteMenuClose")
+    .addEventListener(
+        "click",
+        closeMobileSiteMenu
+    );
+
+
+/* --- Frame-drag touch ownership (P0-5) ---
+   The paint fix sets touch-action: none on the stage while paint mode
+   is active. The same pattern, applied to the frame document while the
+   animate or pin tool is active: without it the browser claims a touch
+   drag for scrolling and the pointer handlers never see the gesture. */
+
+
+function syncFrameDragTouchAction() {
+
+    const doc =
+        getFrameDocument();
+
+    if (!doc || !doc.documentElement) {
+
+        return;
+    }
+
+    doc.documentElement.style.touchAction =
+        (
+            activeTool === "animate" ||
+            activeTool === "pin"
+        )
+            ? "none"
+            : "";
+}
+
+
+/* ============================================================================
    FRAME DRAG / OBJECT MOVEMENT
    ============================================================================ */
 
@@ -12273,21 +13229,31 @@ $("siteFrame")
                 return;
             }
 
+            // Mobile (P0-5): pointer events cover mouse, touch and pen.
+            // Mouse-only listeners meant a touch drag never produced a
+            // mousemove sequence — the browser claimed the gesture for
+            // scrolling instead.
             doc.addEventListener(
-                "mousedown",
-                frameMouseDown,
+                "pointerdown",
+                framePointerDown,
                 true
             );
 
             doc.addEventListener(
-                "mousemove",
-                frameMouseMove,
+                "pointermove",
+                framePointerMove,
                 true
             );
 
             doc.addEventListener(
-                "mouseup",
-                frameMouseUp,
+                "pointerup",
+                framePointerUp,
+                true
+            );
+
+            doc.addEventListener(
+                "pointercancel",
+                framePointerCancel,
                 true
             );
 
@@ -12300,6 +13266,11 @@ $("siteFrame")
                 );
             }
 
+            // A srcdoc reload rebuilds the frame document, so the
+            // touch-action ownership set for the active tool is lost
+            // with it — re-apply it here.
+            syncFrameDragTouchAction();
+
             renderLayers();
 
             updateSelectionBox();
@@ -12307,7 +13278,7 @@ $("siteFrame")
     );
 
 
-function frameMouseDown(
+function framePointerDown(
     event
 ) {
 
@@ -12379,6 +13350,23 @@ function frameMouseDown(
 
     event.preventDefault();
 
+    // Keep the pointer's moves coming to the frame document even if the
+    // finger drifts off the element mid-drag.
+    if (
+        event.target &&
+        typeof event.target.setPointerCapture ===
+            "function"
+    ) {
+
+        try {
+
+            event.target.setPointerCapture(
+                event.pointerId
+            );
+
+        } catch {}
+    }
+
     dragState = {
 
         startX:
@@ -12402,7 +13390,7 @@ function frameMouseDown(
 }
 
 
-function frameMouseMove(
+function framePointerMove(
     event
 ) {
 
@@ -12443,8 +13431,23 @@ function frameMouseMove(
 }
 
 
-function frameMouseUp() {
+function framePointerUp() {
 
+    if (!dragState) {
+        return;
+    }
+
+    dragState =
+        null;
+
+    syncDocumentFromFrame();
+}
+
+
+function framePointerCancel() {
+
+    // The browser took the gesture back (scroll/pan) — drop the drag
+    // instead of leaving dragState set for the next pointer movement.
     if (!dragState) {
         return;
     }
@@ -12570,18 +13573,26 @@ window.addEventListener(
 
         if (handleDragState.kind === "resize") {
 
+            // The frame is rendered scaled (P0-4) but the element's
+            // size is layout pixels — convert the screen-space drag
+            // delta back into layout pixels.
+            const scale =
+                currentCanvasScale();
+
             const width =
                 Math.max(
                     10,
                     handleDragState.startWidth +
-                    (event.clientX - handleDragState.startX)
+                    (event.clientX - handleDragState.startX) /
+                    scale
                 );
 
             const height =
                 Math.max(
                     10,
                     handleDragState.startHeight +
-                    (event.clientY - handleDragState.startY)
+                    (event.clientY - handleDragState.startY) /
+                    scale
                 );
 
             selectedElement.style.width =
@@ -12628,6 +13639,27 @@ window.addEventListener(
     "pointerup",
     () => {
 
+        if (!handleDragState) {
+            return;
+        }
+
+        handleDragState =
+            null;
+
+        syncDocumentFromFrame();
+
+        updateSelectionBox();
+    }
+);
+
+
+window.addEventListener(
+    "pointercancel",
+    () => {
+
+        // Mobile (P0-6): without this, a touch the browser takes over
+        // for scrolling leaves handleDragState set and the next pointer
+        // movement keeps transforming the element.
         if (!handleDragState) {
             return;
         }
