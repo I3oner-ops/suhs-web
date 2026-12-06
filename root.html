@@ -9017,6 +9017,14 @@ function startPaintingAt(
         ];
 
     createPaintSvg();
+
+    // Undo: snapshot the document before the stroke, so
+    // Undo can take the stroke back out. The stroke only
+    // enters currentHTML when stopPainting() syncs the
+    // frame, so this snapshot is the pre-stroke state.
+    // (Placed after createPaintSvg so a failed stroke
+    // start does not push a junk undo entry.)
+    saveUndoState();
 }
 
 
@@ -9252,6 +9260,10 @@ function clearPainting() {
         getFrameDocument();
 
     if (!doc) return;
+
+    // Undo: snapshot before removing the paintings, so
+    // Undo can bring them back.
+    saveUndoState();
 
     const paintings =
         doc.querySelectorAll(
