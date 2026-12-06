@@ -7737,6 +7737,16 @@ function activateTool(
     tool
 ) {
 
+    if (
+        activeTool ===
+            "paint" &&
+        tool !==
+            "paint"
+    ) {
+
+        disablePaintMode();
+    }
+
     activeTool =
         tool;
 
@@ -8877,6 +8887,16 @@ function enablePaintMode() {
     stage.style.touchAction =
         "none";
 
+    // The preview itself is an iframe: a touch drag on it scrolls
+    // the preview page, so the drag never becomes a paint stroke.
+    // Claim the touch inside the preview as well, so the drag reaches
+    // the frame's pointer handlers (attached on iframe load).
+    // Restored in disablePaintMode, and re-applied when the preview
+    // reloads.
+    setFrameTouchAction(
+        "none"
+    );
+
     stage.onpointerdown =
         startPainting;
 
@@ -8899,6 +8919,10 @@ function disablePaintMode() {
     stage.style.touchAction =
         "";
 
+    setFrameTouchAction(
+        ""
+    );
+
     stage.onpointerdown =
         null;
 
@@ -8910,6 +8934,40 @@ function disablePaintMode() {
 
     stage.onpointercancel =
         null;
+}
+
+
+/* Claim (or release) the touch inside the preview iframe, so a drag
+   paints instead of scrolling the preview page while paint mode is
+   on. The preview is a same-origin srcdoc iframe, so the parent can
+   reach its document; guarded because the preview may not exist yet
+   (no site loaded). */
+function setFrameTouchAction(
+    value
+) {
+
+    let doc;
+
+    try {
+
+        doc =
+            getFrameDocument();
+
+    } catch (
+        error
+    ) {
+
+        return;
+    }
+
+    if (
+        doc &&
+        doc.documentElement
+    ) {
+
+        doc.documentElement.style.touchAction =
+            value;
+    }
 }
 
 
@@ -8931,14 +8989,31 @@ function startPainting(
         return;
     }
 
+    startPaintingAt(
+        canvasPoint(
+            event
+        )
+    );
+}
+
+
+function startPaintingAt(
+    point
+) {
+
+    if (
+        activeTool !==
+        "paint"
+    ) {
+        return;
+    }
+
     isPainting =
         true;
 
     paintPoints =
         [
-            canvasPoint(
-                event
-            )
+            point
         ];
 
     createPaintSvg();
@@ -8956,10 +9031,27 @@ function continuePainting(
         return;
     }
 
-    paintPoints.push(
+    continuePaintingAt(
         canvasPoint(
             event
         )
+    );
+}
+
+
+function continuePaintingAt(
+    point
+) {
+
+    if (
+        !isPainting ||
+        !paintSvg
+    ) {
+        return;
+    }
+
+    paintPoints.push(
+        point
     );
 
     renderPaintPath();
@@ -13274,6 +13366,19 @@ $("siteFrame")
             renderLayers();
 
             updateSelectionBox();
+
+            // The preview was just re-created; if paint mode is on,
+            // claim the touch inside it again so a drag paints
+            // instead of scrolling the preview.
+            if (
+                activeTool ===
+                "paint"
+            ) {
+
+                setFrameTouchAction(
+                    "none"
+                );
+            }
         }
     );
 
@@ -13281,6 +13386,27 @@ $("siteFrame")
 function framePointerDown(
     event
 ) {
+
+    // Paint: a press on the preview starts a stroke. The
+    // coordinates are the preview's own viewport coordinates,
+    // which is the paint SVG's coordinate system, so they need
+    // no conversion and no zoom-scale correction.
+    if (
+        activeTool ===
+        "paint"
+    ) {
+
+        startPaintingAt(
+            {
+                x:
+                    event.clientX,
+                y:
+                    event.clientY
+            }
+        );
+
+        return;
+    }
 
     if (
         activeTool ===
@@ -13394,6 +13520,23 @@ function framePointerMove(
     event
 ) {
 
+    // Paint: continue the stroke the pointer started.
+    if (
+        isPainting
+    ) {
+
+        continuePaintingAt(
+            {
+                x:
+                    event.clientX,
+                y:
+                    event.clientY
+            }
+        );
+
+        return;
+    }
+
     if (
         !dragState ||
         !selectedElement
@@ -13431,7 +13574,38 @@ function framePointerMove(
 }
 
 
-function framePointerUp() {
+function framePointerUp(
+    event
+) {
+
+    // Paint: end the stroke. On a real lift, record the final
+    // point so the stroke ends exactly where the pointer lifted.
+    if (
+        isPainting
+    ) {
+
+        if (
+            event &&
+            event.type ===
+                "pointerup" &&
+            typeof event.clientX ===
+                "number"
+        ) {
+
+            continuePaintingAt(
+                {
+                    x:
+                        event.clientX,
+                    y:
+                        event.clientY
+                }
+            );
+        }
+
+        stopPainting();
+
+        return;
+    }
 
     if (!dragState) {
         return;
@@ -13445,6 +13619,17 @@ function framePointerUp() {
 
 
 function framePointerCancel() {
+
+    // Paint: the browser took the gesture back — end the stroke
+    // without recording a lift point.
+    if (
+        isPainting
+    ) {
+
+        stopPainting();
+
+        return;
+    }
 
     // The browser took the gesture back (scroll/pan) — drop the drag
     // instead of leaving dragState set for the next pointer movement.
