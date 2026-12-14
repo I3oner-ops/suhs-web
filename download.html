@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+/* Consolidation 2026-12-14: canonical HomeSpace host. */
+if (location.hostname === "suhs-web.pages.dev") {
+  location.replace("https://homespace.sendushomesafe.com" + location.pathname + location.search + location.hash);
+}
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUHS Gateway — make .suhs and .root work in your browser</title>
@@ -128,7 +135,7 @@
   <p>The extension only redirects navigation to <code>.suhs</code> and <code>.root</code> addresses. It collects no data, tracks nothing, reads no page content, and changes no settings. Its only permissions are the <code>.suhs</code> / <code>.root</code> addresses themselves and the redirect mechanism.</p>
 
   <footer>
-    SUHS Gateway v1.0.0 — a HomeSpace companion. HomeSpace itself lives at <a href="https://suhs-web.pages.dev">suhs-web.pages.dev</a>. Questions: SUHS — Strategic Universal Hardware Systems.
+    SUHS Gateway v1.0.0 — a HomeSpace companion. HomeSpace itself lives at <a href="https://homespace.sendushomesafe.com">homespace.sendushomesafe.com</a>. Questions: SUHS — Strategic Universal Hardware Systems.
   </footer>
 </main>
 </body>
