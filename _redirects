@@ -1,8 +1,0 @@
-# Housekeeping Dec 23, 2026: stop soft-404. Known SPA/static routes
-# keep working; unknown paths return a real 404. Static files
-# (apk/zips/html) are served by Pages before redirects apply.
-/              /index.html                 200
-/root          /root.html                  200
-/download      /download.html              200
-/suhs-browser-features /suhs-browser-features.html 200
-/*             /404.html                   404
