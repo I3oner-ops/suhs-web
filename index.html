@@ -13,7 +13,7 @@
 
 <meta
   name="description"
-  content="SUHS HomeSpace, profiles, domains and virtual email."
+  content="SUHS HomeSpace, profiles, domains and an internal virtual inbox."
 >
 
 <style>
@@ -104,6 +104,24 @@ nav a {
 nav a:hover {
   color: var(--cyan);
 }
+
+#menuButton {
+  display: none;
+  background: none;
+  border: 1px solid var(--border);
+  color: inherit;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+
+#menuButton:focus-visible, a:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+header { position: sticky; }
 
 main {
   width: 100%;
@@ -496,6 +514,21 @@ footer {
     display: none;
   }
 
+  nav.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    right: 5%;
+    padding: 16px;
+    background: rgba(2, 5, 11, .97);
+    border: 1px solid var(--border);
+  }
+
+  #menuButton {
+    display: block;
+  }
+
   .hero,
   section,
   .auth-panel,
@@ -531,7 +564,9 @@ footer {
     SUHS
   </div>
 
-  <nav>
+  <button id="menuButton" type="button" aria-expanded="false" aria-controls="mainNav">Menu</button>
+
+  <nav id="mainNav">
     <a href="#about">About</a>
     <a href="#registry">HomeSpace</a>
     <a href="#gateway">Gateway</a>
@@ -558,8 +593,9 @@ footer {
 
   <p>
     SUHS provides an independent namespace for websites,
-    administrative domains, profiles and virtual email
-    identities.
+    administrative domains, profiles and an internal virtual
+    inbox. Company-style external email tied to that name is in
+    progress. It is not claimed until it is verified end to end.
   </p>
 
   <a
@@ -580,8 +616,10 @@ footer {
   <p class="section-copy">
     SUHS provides an alternative namespace and gateway
     system for participating websites and services.
-    HomeSpace maintains domain ownership, administrative
-    relationships, profiles and virtual mailbox identities.
+    HomeSpace maintains namespace ownership, administrative
+    relationships, profiles and internal virtual inbox identities.
+    The .suhs and .root names are a naming layer inside SUHS
+    Browser and HomeSpace, not public DNS and not ICANN domains.
   </p>
 
 </section>
@@ -622,10 +660,11 @@ footer {
     </div>
 
     <div class="card">
-      <h3>Virtual Email</h3>
+      <h3>Virtual Inbox</h3>
       <p>
-        SUHS profiles can receive mail through their
-        allocated SUHS email identity.
+        SUHS profiles have an internal virtual inbox. Company-style
+        external email tied to that name is in progress and is not
+        claimed until it is verified end to end.
       </p>
     </div>
 
@@ -694,7 +733,7 @@ footer {
     other browsers, are on the
     <a href="download.html">Gateway download page</a>. The
     extension only redirects .suhs and .root addresses — it
-    collects no data, tracks nothing and reads no page content.
+    adds no analytics and no tracking and reads no page content. SUHS does not sell data.
   </p>
 
 </section>
@@ -711,7 +750,7 @@ footer {
     in with multiple profiles, a button straight to your .root
     editor, a layout you can move and personalise, a Tor flag
     for .onion sites, and split view for a second app beside it.
-    It collects no data and tracks nothing.
+    SUHS adds no analytics and no tracking to it, and does not sell data; account data is stored to run the service.
   </p>
 
   <a class="button" href="suhs-browser.apk" download>Download SUHS Browser for Android</a>
@@ -888,14 +927,15 @@ footer {
     <h2>Profile Email</h2>
 
     <p class="section-copy">
-      Mail delivered to your SUHS profile address appears
-      in your virtual inbox.
+      Internal mail to your SUHS profile address appears in your
+      virtual inbox. Company-style external email is in progress
+      and is not claimed until it is verified end to end.
     </p>
 
     <div class="card">
 
       <div class="field">
-        <label>Your SUHS Email Address</label>
+        <label for="mailAddress">Your SUHS profile address (internal inbox)</label>
         <input id="mailAddress" readonly>
       </div>
 
@@ -916,6 +956,11 @@ footer {
   <section style="padding:0 0 60px 0">
 
     <h2>Send Email</h2>
+    <p class="section-copy">
+      Sending goes through HomeSpace's mail account. A company-style
+      address of your own is in progress and is not claimed until it
+      is verified end to end.
+    </p>
 
     <div class="card">
 
@@ -971,10 +1016,30 @@ footer {
 </main>
 
 <footer>
-  SUHS — Independent Namespace Infrastructure
+  SUHS — Independent Namespace Infrastructure ·
+  First website free; $50 one time per additional website; first 2
+  admin/employee profiles free; $10/month per additional employee,
+  recurring until cancelled ·
+  <a href="https://suhs.suhs.workers.dev/privacy">Privacy</a> ·
+  <a href="https://suhs.suhs.workers.dev/terms">Terms</a> ·
+  <a href="https://suhs.suhs.workers.dev/subscription/cancel">Cancel subscription</a> ·
+  Written contact only: https://sendushomesafe.com
 </footer>
 
 <script>
+
+const menuButton = document.getElementById("menuButton");
+const mainNav = document.getElementById("mainNav");
+if (menuButton && mainNav) {
+  menuButton.addEventListener("click", () => {
+    const open = mainNav.classList.toggle("open");
+    menuButton.setAttribute("aria-expanded", String(open));
+  });
+  mainNav.addEventListener("click", () => {
+    mainNav.classList.remove("open");
+    menuButton.setAttribute("aria-expanded", "false");
+  });
+}
 
 const REGISTRY_API = "https://suhs.suhs.workers.dev";
 
